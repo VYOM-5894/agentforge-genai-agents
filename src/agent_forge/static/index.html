@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentForge v3.0 — GenAI Agent Console</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <div>
+            <h1>AGENTFORGE <span class="ver-tag">3.0</span></h1>
+            <p class="subtitle">ReAct &amp; LangGraph AI</p>
+          </div>
+        </div>
+        <div id="health-pill" class="status-pill"><span class="dot"></span><span id="health-text">Connecting...</span></div>
+      </div>
+      <nav class="rail-nav" role="tablist">
+        <button type="button" class="nav-tab active" data-tab="console"><span>Agent Console</span><kbd class="nav-key">1</kbd></button>
+        <button type="button" class="nav-tab" data-tab="multimodal"><span>Multimodal Lab</span><kbd class="nav-key">2</kbd></button>
+        <button type="button" class="nav-tab" data-tab="evals"><span>Agent Evals</span><kbd class="nav-key">3</kbd></button>
+        <button type="button" class="nav-tab" data-tab="glossary"><span>Glossary</span><kbd class="nav-key">4</kbd></button>
+      </nav>
+      <div class="sidebar-footer">
+        <a class="rail-link" href="/docs" target="_blank" rel="noopener"><span>Swagger API Docs</span><span>↗</span></a>
+        <p class="shortcut-note">Keys <kbd>1</kbd>–<kbd>4</kbd> switch views</p>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="workspace-header">
+        <div>
+          <h2 id="view-title">Agent Console</h2>
+          <p id="view-subtitle" class="subtitle">Multi-step ReAct chaining, visual chart generation, LangGraph &amp; SQLite memory</p>
+        </div>
+        <span id="mode-pill" class="status-pill">Mode: ReAct</span>
+      </header>
+
+      <section id="tab-console" class="tab-panel active">
+        <div class="grid-symmetric">
+          <div class="stack">
+            <section class="panel">
+              <div class="panel-header">
+                <h3>Goal &amp; Orchestrator</h3>
+                <div class="presets">
+                  <button type="button" class="preset-btn" data-g="Calculate 5000 / 250">Math</button>
+                  <button type="button" class="preset-btn" data-g="Analyze highest risk loan segment in portfolio">Portfolio</button>
+                  <button type="button" class="preset-btn" data-g="Plot portfolio risk chart and calculate 5000 / 250">Multi-Step</button>
+                  <button type="button" class="preset-btn" data-g="What cutoff does FinShield use?">KB</button>
+                </div>
+              </div>
+              <form id="agent-form" class="stack">
+                <textarea id="goal-input" rows="3" placeholder="Enter a single or compound goal (use 'and' to chain tools)..."></textarea>
+                <select id="mode-select" class="text-in">
+                  <option value="react">Multi-Step ReAct Loop</option>
+                  <option value="langgraph">LangGraph (Planner → Executor → Critic)</option>
+                </select>
+                <button type="submit" class="primary-btn">Run Agent</button>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-header">
+                <h3>Episodic Memory (SQLite)</h3>
+                <button type="button" id="clear-mem-btn" class="preset-btn">Clear</button>
+              </div>
+              <div id="mem-list" class="kv-list"></div>
+            </section>
+          </div>
+
+          <div class="stack">
+            <section class="panel">
+              <div class="panel-header"><h3>Final Output &amp; Chart</h3><span id="lat-tag" class="muted-tag">—</span></div>
+              <p id="agent-answer" class="answer-text">Submit a goal to inspect agent output.</p>
+              <img id="chart-img" alt="Agent generated chart" style="width:100%;border-radius:8px;margin-bottom:10px;" hidden />
+              <pre id="plan-pre" class="code-block">—</pre>
+            </section>
+            <section class="panel">
+              <div class="panel-header"><h3>Step Timeline</h3><span id="steps-tag" class="muted-tag">0 steps</span></div>
+              <div id="trace-cards" class="stack"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-multimodal" class="tab-panel">
+        <div class="grid-symmetric">
+          <section class="panel">
+            <div class="panel-header"><h3>Image Structured Analysis</h3><span class="muted-tag">PNG / JPG</span></div>
+            <label class="dropzone">
+              <input id="mm-file" type="file" accept="image/*" hidden />
+              <span class="dropzone-title">Click to upload an image for structured JSON inspection</span>
+              <span class="dropzone-sub">Extracts dimensions, brightness, contrast, and summary</span>
+            </label>
+          </section>
+          <section class="panel">
+            <div class="panel-header"><h3>Multimodal JSON Report</h3></div>
+            <pre id="mm-pre" class="code-block">Upload an image to inspect output.</pre>
+          </section>
+        </div>
+      </section>
+
+      <section id="tab-evals" class="tab-panel">
+        <div class="kpi-grid">
+          <div class="kpi-card"><span class="metric-label">Tool Accuracy</span><strong id="ev-tool" class="kpi-val">—</strong></div>
+          <div class="kpi-card"><span class="metric-label">Schema Valid</span><strong id="ev-schema" class="kpi-val">—</strong></div>
+          <div class="kpi-card"><span class="metric-label">Critic Pass Rate</span><strong id="ev-critic" class="kpi-val">—</strong></div>
+          <div class="kpi-card"><span class="metric-label">Avg Steps</span><strong id="ev-steps" class="kpi-val">—</strong></div>
+        </div>
+        <section class="panel">
+          <div class="panel-header"><h3>Automated Eval Cases</h3></div>
+          <pre id="ev-pre" class="code-block">Loading...</pre>
+        </section>
+      </section>
+
+      <section id="tab-glossary" class="tab-panel">
+        <div class="grid-symmetric">
+          <section class="panel"><div class="panel-header"><h3>GenAI Terms</h3></div><dl class="glossary-list">
+            <div class="glossary-item"><dt>Multi-Step ReAct Loop</dt><dd>Chains Thought → Action → Observation across sub-goals up to a step budget.</dd></div>
+            <div class="glossary-item"><dt>Structured Output (Pydantic)</dt><dd>Constrains router/LLM responses into strict typed JSON schemas.</dd></div>
+          </dl></section>
+          <section class="panel"><div class="panel-header"><h3>Orchestration &amp; Evals</h3></div><dl class="glossary-list">
+            <div class="glossary-item"><dt>LangGraph StateGraph</dt><dd>State machine connecting Planner, Executor, and Critic verification nodes.</dd></div>
+            <div class="glossary-item"><dt>Tool-Selection &amp; Critic Evals</dt><dd>Verifies tool picking accuracy, JSON compliance, and output verification.</dd></div>
+          </dl></section>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
